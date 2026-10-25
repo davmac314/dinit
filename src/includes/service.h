@@ -675,7 +675,7 @@ class service_record
     
     bool is_start_pinned() noexcept
     {
-        return pinned_started || dept_pinned_started;
+        return pinned_started || dept_pinned_started; // XXX should check state == started?
     }
 
     bool is_stop_pinned() noexcept
