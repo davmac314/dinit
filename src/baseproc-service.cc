@@ -46,6 +46,7 @@ bool base_process_service::bring_up() noexcept
     return start_success;
 }
 
+// XXX can be moved to process_service?
 bool base_process_service::start_ps_process(const std::vector<const char *> &cmd, bool on_console) noexcept
 {
     // In general, you can't tell whether fork/exec is successful. We use a pipe to communicate
