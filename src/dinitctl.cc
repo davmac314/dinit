@@ -2067,16 +2067,23 @@ static std::pair<int,int> find_service_desc(const char *svc_name, const std::vec
     // We use this to store a copy of the service name without argument, if needed
     std::string svc_name_store;
 
+    // We use this to view the service name with its length (without argument if present)
+    ::string_view svc_name_view;
+
     // Check for service argument which must be stripped
     auto at_ptr = svc_name;
     while (*at_ptr != '\0' && *at_ptr != '@') ++at_ptr;
     if (*at_ptr == '@') {
         svc_name_store = std::string(svc_name, at_ptr - svc_name);
+        svc_name_view = svc_name_store;
         svc_name = svc_name_store.c_str();
     }
+    else {
+        svc_name_view = ::string_view(svc_name, at_ptr - svc_name);
+    }
 
-    for (std::string path : paths) {
-        std::string test_path = combine_paths(path, ::string_view(svc_name, at_ptr - svc_name));
+    for (const std::string &path : paths) {
+        std::string test_path = combine_paths(path, svc_name_view);
 
         auto sdf_fds = open_with_dir(path.c_str(), svc_name);
         if (sdf_fds.first != -1 || sdf_fds.second != ENOENT) {
