@@ -1,6 +1,6 @@
 # Dinit
 
-v0.23.0
+v0.23.1pre
 
 ---
 ![Dinit logo](doc/dinit-logo.png)
