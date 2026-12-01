@@ -57,30 +57,47 @@ code style.
 7. Balance maintainability (including readability) with efficiency. Existing code should serve
    as a guide.
 
-8. Comments for a class should precede the class (with no intervening blank lines). Similarly for
-   a function. Member functions should be commented at the declaration (i.e. in the header file
-   rather than the source file).
+8. Comments:
 
-   8.1. Use "TODO" to indicate a desirable future improvement. This should be used minimally; in
-        general, it is better to do the thing than to comment that the thing should be done.
+   Comments need to be accurate. Use complete sentences/paragraphs and avoid uncommon
+   abbreviations. Do not drop articles ("the", "a", "an"). In nearly all cases, "//"-style
+   comments are preferred.
 
-   8.2. Use complete sentences/paragraphs and avoid uncommon abbreviations. Do not drop articles
-        ("the", "a", "an").
+   8.1. Comments for a class should precede the class (with no intervening blank lines). They
+        should describe the purpose of the class, and/or what its objects represent.
 
-   8.3 Comment structure for functions: short description, parameters, return value, and any
-       exceptions that may be thrown (with reason the exception may be thrown, if it is not
-       implicit in the type). Any longer/detailed notes can follow after the above.
-       
-       Example:
-       
-       // Add a dependency. Caller must ensure that the services are in an appropriate state and
-       // that a circular dependency chain is not created. Propagation queues should be processed
-       // after calling this (if dependency may be required to start).
-       // Parameters:
-       //   to - target of dependency to be added
-       //   dep_type - the type of the dependency
-       //   i - where to insert the dependency (in dependencies list)
-       // Returns:
-       //   A reference to the dependency just added
-       // Throws:
-       //   std::bad_alloc
+   8.2. Comment structure for functions: short description, parameters, return value, and any
+        exceptions that may be thrown (with reason the exception may be thrown, if it is not
+        implicit in the type). Any longer/detailed notes can follow after the above.
+
+        Functions should be commented at the declaration (i.e. in the header file rather than the
+        source file). If pertinent, important details can be re-summarised at the beginning of the
+        function body (inside the body).
+
+        Example:
+
+        // Add a dependency. Caller must ensure that the services are in an appropriate state and
+        // that a circular dependency chain is not created. Propagation queues should be processed
+        // after calling this (if dependency may be required to start).
+        // Parameters:
+        //   to - target of dependency to be added
+        //   dep_type - the type of the dependency
+        //   i - where to insert the dependency (in dependencies list)
+        // Returns:
+        //   A reference to the dependency just added
+        // Throws:
+        //   std::bad_alloc
+
+   8.3. Comments at the beginning of a source or header file can be used to explain the overall
+        relevant functionality, give background information, etc.
+
+   8.4. Comments summarising or explaining a block of code (within a function) should be separated
+        by a single blank line above and below the comment. 
+
+   8.5. Use "TODO" in a comment to flag a desirable future improvement. This should be used
+        minimally; in general, it is better to do the thing than to comment that the thing should
+        be done.
+
+        Example:
+
+        // TODO list relevant dependencies in the error message

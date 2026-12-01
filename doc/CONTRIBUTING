@@ -62,9 +62,7 @@ be designed and coded, then you probably do not have the expertise required to c
 As the maintainer and original author, I maintain the right to reject or request modification to
 contributions, for failure to comply with the points listed above or elsewhere in the
 documentation, for failure to adhere to a reasonable standard of conduct (see Contributor Conduct
-below), or because I deem that the contribution includes features outside the intended scope. I
-encourage anyone who is considering making a contribution to contact me to sound out whether I
-would be likely to accept a submission for a particular feature or behavioural change.
+below), or because I deem that the contribution includes features outside the intended scope.
  
 I will endeavour to respond to all offered contributions with civility and respect, even if I
 choose not to accept them.
@@ -163,7 +161,8 @@ encompass a complete self-contained change.
 Commit messages should include a single line (up to 72 characters, preferably shorter) giving a
 summary of the functional change, followed by a blank line and then (unless trivial) a more
 comprehensive description of the change (the "message body"), with lines wrapping at or before 72
-characters.
+characters. All "essential" detail should be in the first paragraph; the single line summary
+should as much as possible be a summary of that paragraph.
 
 Summary lines (and message bodies) start with a capital unless lead with a noun that doesn't
 capitalise (such as a function or file name). If a commit affects a particular component (a
@@ -192,7 +191,16 @@ Examples:
 The message body should fully explain what has been changed and the reason for it (the "why" and
 "how" of the change). Make sure that there is a complete explanation of the functional nature of
 the change (i.e. how does it affect the behaviour of the software) - it is less important to say
-what has specifically changed in the code (although some information on this can be good too).
+what has specifically changed in the code (although some information on this can be good too). If
+the change represents a bug fix, this should be clear in the summary line and first paragraph;
+state what kind of bug it is (especially, if it is a memory safety issue, highlight the error type
+such as "use after free" or "buffer overrun" in the summary line and put details of the observable
+effects of the bug (including conditions under which it occurs) in the first or subsequent
+paragraphs.
+
+Don't use abbreviations or (especially unusual) acronyms in the message including the summary. If
+absolutely necessary for a reasonable summary line, use an acronym but make sure is is expanded in
+the first paragraph of the message. 
 
 Use dot-point lists if appropriate, as in this example:
 
