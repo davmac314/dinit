@@ -10,7 +10,11 @@ class test_service : public service_record
     public:
     bool bring_up_reqd = false;
     bool bring_down_reqd = false;
+    bool internally_up = false;
+
+    // Behavioural tweaks:
     bool start_interruptible = false;
+    bool auto_stop = true;  // whether to call stopped() immediately from bring_down()
 
     test_service(service_set *set, std::string name, service_type_t type_p,
             const std::list<prelim_dep> &deplist_p)
@@ -19,12 +23,11 @@ class test_service : public service_record
 
     }
 
-    bool auto_stop = true;  // whether to call stopped() immediately from bring_down()
-
     // Do any post-dependency startup; return false on failure
     virtual bool bring_up() noexcept override
     {
-        // return service_record::bring_up();
+        assert(!internally_up);
+        internally_up = true;
         bring_up_reqd = true;
         return true;
     }
@@ -32,6 +35,8 @@ class test_service : public service_record
     // All dependents have stopped.
     virtual void bring_down() noexcept override
     {
+        // Currently bring_down() can be called even if internally not up.
+        // assert(internally_up);
         bring_down_reqd = true;
         if (auto_stop) {
             stopped();
@@ -44,6 +49,7 @@ class test_service : public service_record
         assert(bring_down_reqd);
         assert(!waiting_for_deps);
         bring_down_reqd = false;
+        internally_up = false;
         service_record::stopped();
     }
 

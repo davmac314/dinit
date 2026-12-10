@@ -1,0 +1,2 @@
+type = scripted
+command = ../record-param.sh base

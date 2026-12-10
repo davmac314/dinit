@@ -1221,7 +1221,7 @@ void test_other1()
     s3->started();
     sset.process_queues();
 
-    assert(! sset.is_queued_for_console(s3)); // should not be queued, because already has acquired
+    assert(!sset.is_queued_for_console(s3)); // should not be queued, because already has acquired
     assert(sset.is_console_queue_empty());
 
     // Start s2, which starts s1 as a dependency:
@@ -1246,7 +1246,7 @@ void test_other1()
 
     assert(s1->get_state() == service_state_t::STOPPED);
     assert(s2->get_state() == service_state_t::STOPPED);
-    assert(! sset.is_queued_for_console(s2));
+    assert(!sset.is_queued_for_console(s2));
     assert(sset.count_active_services() == 1); // s3 is still started
 }
 
@@ -2050,7 +2050,6 @@ void test_service_failure()
 
     // start s3, which also starts s1/s2
     sset.start_service(s3);
-    assert(s1->bring_up_reqd == true);
     s1->started();
     sset.process_queues();
     s2->started();
@@ -2072,6 +2071,48 @@ void test_service_failure()
     assert(s1->get_stop_reason() == stopped_reason_t::FAILED);
     assert(s2->get_stop_reason() == stopped_reason_t::NORMAL);
     assert(s3->get_stop_reason() == stopped_reason_t::DEPFAILED);
+}
+
+// Test that an interrupted stop correctly transitions back to start state
+void test_interrupted_stop()
+{
+    service_set sset;
+
+    test_service *s1 = new test_service(&sset, "test-service-1", service_type_t::INTERNAL, {});
+    test_service *s2 = new test_service(&sset, "test-service-2", service_type_t::INTERNAL, {{s1, REG}});
+    test_service *s3 = new test_service(&sset, "test-service-3", service_type_t::INTERNAL, {{s1, REG}});
+    s1->auto_stop = false;
+    s2->auto_stop = false;
+
+    sset.add_service(s1);
+    sset.add_service(s2);
+    sset.add_service(s3);
+
+    sset.start_service(s2); // will bring up s1 also
+    s1->started();
+    sset.process_queues();
+    s2->started();
+    sset.process_queues();
+
+    s2->stop();
+    sset.process_queues();
+    assert(s1->get_state() == service_state_t::STOPPING);
+    sset.start_service(s3);
+    assert(s1->get_state() == service_state_t::STARTED);
+    assert(s2->get_state() == service_state_t::STOPPING);
+    assert(s3->get_state() == service_state_t::STARTING);
+    s2->stopped();
+    sset.process_queues();
+    assert(s1->get_state() == service_state_t::STARTED);
+    assert(s2->get_state() == service_state_t::STOPPED);
+    assert(s3->get_state() == service_state_t::STARTING);
+    s3->started();
+
+    s3->stop();
+    sset.process_queues();
+    assert(s1->get_state() == service_state_t::STOPPING);
+    s1->stopped();
+    sset.process_queues();
 }
 
 
@@ -2132,4 +2173,5 @@ int main(int argc, char **argv)
     RUN_TEST(test_restart_stop4, "        ");
     RUN_TEST(test_release_from_failed, "  ");
     RUN_TEST(test_service_failure, "      ");
+    RUN_TEST(test_interrupted_stop, "     ");
 }

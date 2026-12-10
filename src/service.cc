@@ -448,10 +448,19 @@ void service_record::do_start() noexcept
             return;
         }
 
-        // We're STOPPING, and that can be interrupted. Our dependencies might be STOPPING,
-        // but if so they are waiting (for us), so they too can be instantly returned to
-        // STARTING state.
+        // We're STOPPING, and that can be interrupted. Our dependencies might be STOPPING, but if
+        // so they are waiting (for us), so they too can be instantly returned to STARTING state;
+        // that is handled by require propagation.
         notify_listeners(service_event_t::STOPCANCELLED);
+        service_state = service_state_t::STARTED;
+        // Notify any dependents that are waiting on us:
+        for (auto dept : dependents) {
+            if (dept->waiting_on) {
+                dept->get_from()->dependency_started();
+                dept->waiting_on = false;
+            }
+        }
+        return;
     }
     else { // !was_active
         services->service_active(this);

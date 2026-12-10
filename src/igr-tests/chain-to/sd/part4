@@ -1,5 +1,5 @@
 type = process
-#options = always-chain
 command = ../record-param.sh part4
 chain-to = part5
 restart = false
+# The chain-to should not execute; record-param.sh exits with failure.
