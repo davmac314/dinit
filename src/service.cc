@@ -488,10 +488,10 @@ bool service_record::start_check_dependencies() noexcept
 {
     bool all_deps_started = true;
 
-    for (auto & dep : depends_on) {
+    for (auto &dep : depends_on) {
         service_record *to = dep.get_to();
-        if (dep.is_only_ordering()
-                && to->service_state != service_state_t::STARTING) continue;
+        if (dep.is_only_ordering() && to->service_state != service_state_t::STARTING)
+            continue;
         if (to->service_state != service_state_t::STARTED) {
             dep.waiting_on = true;
             all_deps_started = false;
