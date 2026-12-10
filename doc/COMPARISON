@@ -87,14 +87,23 @@ starting with those that do not perform dependency management.
 Systems without dependency management
 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
-A variety of init/supervision packages do not perform proper dependency management
-of supervisions. By "proper dependency management" I mean that, broadly speaking:
- - starting a service should automatically start any services that the former
-   requires (and wait, if appropriate, until they have started)
- - likewise, stopping a service should automatically stop any dependent services.
+A variety of init/supervision packages do not perform proper dependency management of
+supervisions. By "proper dependency management" I mean that, broadly speaking:
+ - starting a service should automatically start any services that the former requires (and wait,
+   if appropriate, until they have started);
+ - likewise, stopping a service should automatically stop any dependent services;
+ - both starting of dependencies and stopping of dependents are handled by the service manager
+   itself, rather than requiring the service configuration to include explicit commands to start
+   dependencies and stop dependents (dependencies need to be configured via one service or the
+   the other in a dependency-dependent relationship, not both). 
 
-Dinit (and various other packages) perform dependency management. The following
-packages do not:
+Proper dependency management, as well as simplifying configuration, allows for additional service
+manager functionality such as warning when stopping a service will also stop dependents, and
+providing better status information (eg. information that a service is down because one of its
+dependencies went down). It also allows more comprehensive checking of service configuration (the
+"dinit-check" utility in Dinit can identify dependency cycles, for example).
+
+Dinit (and various other packages) perform dependency management. The following packages do not:
 
  * Daemontools (http://cr.yp.to/daemontools.html)
  * Epoch (http://universe2.us/epoch.html)
@@ -103,18 +112,19 @@ packages do not:
  * Runit (http://smarden.org/runit/)
 
 I've read arguments that suggest dependency management isn't really needed: when a service
-requires another, the command to start the dependency can be included in the dependent's
-startup script; if the dependency goes down, the dependent should presumably fail in some
-way and go down itself. Supervision of the service may try to restart it, but should use an
-increasing delay to avoid continuously bouncing the service up and down. In my opinion this could
-create unnecessary load, unnecessary delay, and noise in logs that might make it more difficult to
-pinpoint the cause of problems, though I'll acknowledge that in simpler setups these are unlikely
-to be real problems. It may also make it much more difficult to see what else will start
-when some particular service is started (or what will stop when a service is stopped).
-
-Not all services will necessarily behave as is required for this type of service management to
-work properly. An argument could be made that this is a fault of the particular service / daemon,
-but practical considerations may be in play. 
+requires another, the command to start the dependency can be included in the dependent's startup
+script; if the dependency goes down, the dependent should presumably fail in some way and go down
+itself. Supervision of the service may try to restart it, but should use an increasing delay to
+avoid continuously bouncing the service up and down (the service manager isn't aware that the
+service is failing due to a dependency). In my opinion this could create unnecessary load,
+unnecessary delay, and noise in logs that might make it more difficult to pinpoint the cause of
+problems, though I'll acknowledge that in simpler setups these are unlikely to be real problems.
+It may also make it much more difficult to see what else will start when some particular service
+is started (or what will stop when a service is stopped). Potentially some of these problems are
+partially mitigated by stopping the dependent (via a service manager command) in the "down" script
+of the dependency, assuming the service manager supports this, but that requires configuring a
+the dependency at both ends of the relationship (dependency and dependent) and doesn't provide
+the other benefits of real dependency management. 
 
 The basic problem of starting login sessions only after system initialisation has (at least
 partially) completed is naturally solved with a dependency-managing solution; you can have the tty
@@ -122,7 +132,8 @@ sessions (getty) depend on some other service unit which, in turn, depends on th
 initialisation services. In non-dependency-handling managers this must usually be special-cased
 (eg an "inittab" which is processed once all services have started). Some inits (eg finit) use the
 "runlevels" concept from SysV init; they typically start services in run level 0 before any other
-services, which gives a kind of single-depth dependency tree.
+services, which gives a kind of single-depth dependency tree. (Note that finit also supports
+"conditions" which allow finer-grained dependencies also).
 
 With all the above in mind, I feel that dependency management allows generally greater flexibility
 and control in how services are managed. While this might not always be useful, and comes at a
@@ -228,6 +239,19 @@ There's an email discussion thread about S6-RC, and an alternative, "anopa", her
 https://www.mail-archive.com/skaware@list.skarnet.org/msg00325.html
 
 
+Finit (http://github.com/troglobit/finit)
+-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+The Finit "fast init" system is minimalistic (but polished), with most service configuration via a
+single line. However, it also has some advanced features with an obvious lean towards providing
+practical functionality and reducing external system dependencies. Finit supports "conditions"
+which effectively allow it to support (hard) dependencies. It also supports S6 and
+Systemd-compatible readiness notifications.
+
+Feature-wise, key differences compared to Dinit are probably lack of support for soft
+dependencies, and finer-grained control of individual services (dinit has a raft of service
+options which finit lacks). The finit configuration syntax is noticably terser than dinit's.
+
+
 Systemd
 -=-=-=-
 Systemd is probably the most widely used init system on Linux as in recent years.
@@ -278,6 +302,18 @@ portable.
     as at 18/11/2015
 
 
+GNU Shepherd (https://www.gnu.org/software/shepherd/)
+-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+This is the init system / service manager used in Guix. It is written in Guile, an interpreted
+language which is most likely not robust to allocation failure.
+
+The service descriptions are also written in Guile, though the API is designed to make it easy
+to define services without any programming knowledge.
+
+The documentation for GNU Shepherd is currently somewhat incomplete. It appears to offer full
+dependency management however.
+
+
 Cinit (http://www.nico.schottelius.org/software/cinit; defunct)
 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 An obscure init system which apparently offers portability and dependency
@@ -291,8 +327,8 @@ A highly-modular init system which offers dependency management (as Dinit does).
 but portable (a port for Haiku existed at one point). Development ceased in 2013.
 
 
-Upstart (Ubuntu; http://upstart.ubuntu.com)
--=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
+Upstart (Ubuntu; http://upstart.ubuntu.com; defunct)
+-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 Upstart does not provide real dependency management; instead "events" (including services
 starting or stopping) can be specified to trigger start/stop of other services. That is,
 if service A depends on service B, Upstart is configured so as to start A whenever B starts
@@ -302,28 +338,3 @@ systems) which allow the dependencies of a service to be specified declaratively
 
 Upstart apparently offers a D-Bus interface. Dinit eschews D-Bus in favour of a simple
 custom control protocol.
-
-
-GNU Shepherd (https://www.gnu.org/software/shepherd/)
--=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
-This is the init system / service manager used in Guix. It is written in Guile, an interpreted
-language which is most likely not robust to allocation failure.
-
-The service descriptions are also written in Guile, though the API is designed to make it easy
-to define services without any programming knowledge.
-
-The documentation for GNU Shepherd is currently somewhat incomplete. It appears to offer full
-dependency management however.
-
-
-Finit (http://github.com/troglobit/finit)
--=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
-The Finit "fast init" system is minimalistic, with most service configuration via a single line.
-However, it also has some advanced features with an obvious lean towards providing practical
-functionality and reducing external system dependencies. Finit supports "conditions" which
-effectively allow it to support (hard) dependencies. It also supports S6 and Systemd -compatible
-readiness notifications.
-
-Feature-wise, key differences compared to Dinit are probably lack of support for soft
-dependencies, and finer-grained control of individual services (dinit has a raft of service
-options which finit lacks). The finit configuration syntax is noticably terser than dinit's.
