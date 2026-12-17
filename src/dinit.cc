@@ -796,11 +796,19 @@ int dinit_main(int argc, char **argv)
             cmd_arg = "-p";
         }
         
-        // Fork and execute dinit-reboot.
+        // Execute the shutdown binary to perform the actual shutdown.
         execl(shutdown_exec.c_str(), shutdown_exec.c_str(), "--system", cmd_arg, nullptr);
+
+        // Failed to exec shutdown:
         log(loglevel_t::ERROR, error_exec_sd, strerror(errno));
+        sync();
         
-        // PID 1 must not actually exit, although we should never reach this point:
+#ifdef __linux__
+        // Make ctrl+alt+del combination reboot via kernel
+        reboot(RB_ENABLE_CAD);
+#endif
+
+        // Keep running to avoid a kernel panic.
         while (true) {
             event_loop.run();
         }
@@ -910,8 +918,12 @@ static void do_soft_reboot(char **argv) noexcept
     }
 
     // Re-exec the dinit process.
-    sigprocmask(SIG_SETMASK, &orig_signal_mask, nullptr);
+    sigset_t saved_mask;
+    sigprocmask(SIG_SETMASK, &orig_signal_mask, &saved_mask);
     execv(dinit_exec, argv);
+
+    // Exec failed; restore signal mask, log an error, and return
+    sigprocmask(SIG_SETMASK, &saved_mask, nullptr);
     log(loglevel_t::ERROR, error_exec_dinit, strerror(errno));
 }
 
