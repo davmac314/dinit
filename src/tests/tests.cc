@@ -1813,6 +1813,54 @@ void test_order4()
     assert(sset.count_active_services() == 0);
 }
 
+// Test that an ordering doesn't act as a holding dependency
+void test_order5()
+{
+    service_set sset;
+
+    test_service *s1 = new test_service(&sset, "test-service-1", service_type_t::INTERNAL, {});
+    test_service *s2 = new test_service(&sset, "test-service-2", service_type_t::INTERNAL, {{s1, AFTER}});
+    sset.add_service(s1);
+    sset.add_service(s2);
+
+    assert(sset.find_service("test-service-1") == s1);
+    assert(sset.find_service("test-service-2") == s2);
+
+    // Start s1 and s2
+    sset.start_service(s1);
+    s1->started();
+    sset.process_queues();
+
+    sset.start_service(s2);
+    s2->started();
+    sset.process_queues();
+
+    assert(s1->get_state() == service_state_t::STARTED);
+    assert(s2->get_state() == service_state_t::STARTED);
+
+    // Release s1; it should stop
+    s1->stop(false);
+    sset.process_queues();
+    assert(s1->get_state() == service_state_t::STOPPED);
+
+    // Re-start s1
+    sset.start_service(s1);
+    s1->started();
+    sset.process_queues();
+    assert(s1->get_state() == service_state_t::STARTED);
+
+    // Release s1; it should stop
+    s1->stop(false);
+    sset.process_queues();
+    assert(s1->get_state() == service_state_t::STOPPED);
+
+    // Cleanup
+    s2->stop();
+    sset.process_queues();
+    assert(s2->get_state() == service_state_t::STOPPED);
+    assert(sset.count_active_services() == 0);
+}
+
 // Stopping a restarting service, which is in the stopping phase, should prevent restart
 void test_restart_stop1()
 {
@@ -2167,6 +2215,7 @@ int main(int argc, char **argv)
     RUN_TEST(test_order2, "               ");
     RUN_TEST(test_order3, "               ");
     RUN_TEST(test_order4, "               ");
+    RUN_TEST(test_order5, "               ");
     RUN_TEST(test_restart_stop1, "        ");
     RUN_TEST(test_restart_stop2, "        ");
     RUN_TEST(test_restart_stop3, "        ");

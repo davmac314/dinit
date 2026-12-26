@@ -426,7 +426,7 @@ void service_record::do_start() noexcept
     // re-attach any soft dependents, now that we are starting again
     if (!was_active) {
         for (auto dept : dependents) {
-            if (!dept->is_hard()) {
+            if (!dept->is_hard() && !dept->is_only_ordering()) {
                 service_state_t dept_state = dept->get_from()->service_state;
                 if (!dept->holding_acq
                         && (dept_state == service_state_t::STARTED || dept_state == service_state_t::STARTING)) {
