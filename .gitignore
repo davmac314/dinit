@@ -1,5 +1,6 @@
 .*
 !.mailmap
+!.github
 *.o
 /src/**/*.d
 /src/dinit
