@@ -68,11 +68,11 @@ mktmpdir()
     echo "$dirname"    
 }
 
-# Check whether the specified compiler ($1) seems to work
+# Check whether the specified compiler ($1) seems to work, with specified arguments ($2)
 cxx_works()
 {
     info "Checking whether \"$1\" is a working C++ compiler..."
-    if eval $1 -o '"$configtmpdir"/testfile' '"$configtmpdir"/testfile.cc'; then
+    if eval $1 $2 -o '"$configtmpdir"/testfile' '"$configtmpdir"/testfile.cc'; then
         rm -f "$configtmpdir"/testfile
         sub_info "Yes."
     else
@@ -618,9 +618,9 @@ if [ -z "${CXX:-}" ]; then
        sub_info_error "No C++ compiler found!"
     fi
 fi
-cxx_works "$CXX"
+cxx_works "$CXX" '$CPPFLAGS $CXXFLAGS $CXXFLAGS_EXTRA $LDFLAGS $LDFLAGS_EXTRA'
 if [ -n "${CXX_FOR_BUILD:-}" ]; then
-    cxx_works "$CXX_FOR_BUILD"
+    cxx_works "$CXX_FOR_BUILD" '${CPPFLAGS_FOR_BUILD:-} ${CXXFLAGS_FOR_BUILD:-} ${LDFLAGS_FOR_BUILD:-}'
 fi
 
 ## Test compiler/linker supported arguments
