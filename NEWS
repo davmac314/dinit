@@ -1,6 +1,28 @@
-== Version ??? - ???
+== Version 0.23.1 - December 2026
 
-... TBC
+This is a bugfix-only release to resolve a number of rarely-seen but serious issues.
+
+Fixes:
+ * Fix a dangling pointer bug occurring when unloading a service with an output consumer. The
+   issue could potentially lead to a crash or other misbehaviour.
+ * Fix a buffer overflow in dinitctl that occurred when performing offline enable of a service
+   including a service argument. Fixed by Mobin Aydinfar.
+ * Fix a bug that (in certain situations) caused a service process to be started multiple times.
+   This was observed when a "chain-to" service and the chaining service shared a dependency.
+ * Fix a situation where an "after" (or equivalent "before") link could keep a service active even
+   when it had no "real" dependents.
+
+Other improvements:   
+ * In "shutdown", close the file descriptor initially used to open the console for output. This
+   prevents an erroneous warning from the "lvm" tool in case it is invoked from a shutdown hook.
+
+Build fixes and improvements:
+ * "configure" now properly uses specified build flags (CXXFLAGS, LDFLAGS etc) when testing if a
+   compiler candidate works, avoiding the situation where a compiler is selected that does not
+   work with the specified flags.
+ * "configure" no longer stops looking for candidate compilers if it finds one that doesn't appear
+   to be suitable (i.e. which fails to compile a test source). It continues to look at other
+   candidates instead.
 
 == Version 0.23.0 (beta release #13) - November 2026
 
