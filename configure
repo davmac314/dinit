@@ -179,7 +179,7 @@ check_link_argument()
 #   CXXFLAGS, CXXFLAGS_EXTRA, LDFLAGS, LDFLAGS_EXTRA - any predetermined flags
 check_compile_link_argument()
 {
-    info "Checking whether \"$3\" is accepted as an option for both compiling and linking..."
+    info "Checking whether \"$3\" is accepted for compiling and linking..."
     if try_compile_source testfile.cc testfile.o "$3" \
             && try_link_object testfile.o testfile "$3"; then
         sub_info "Yes."
@@ -659,7 +659,7 @@ if [ "$AUTO_CXXFLAGS" = "true" ]; then
         write_no_rtti_check
         if try_compile_source no-rtti-check.cc no-rtti-check.o -fno-rtti; then
             sub_info "Yes."
-            info "Checking whether \"-fno-rtti\" breaks exceptions..."
+            info "Checking whether \"-fno-rtti\" may prevent correct handling of exceptions..."
             if try_link_object no-rtti-check.o no-rtti-check && "$configtmpdir"/no-rtti-check; then
                 sub_info "No."
                 CXXFLAGS="$CXXFLAGS -fno-rtti"
