@@ -72,12 +72,13 @@ mktmpdir()
 cxx_works()
 {
     info "Checking whether \"$1\" is a working C++ compiler..."
-    if eval $1 $2 -o '"$configtmpdir"/testfile' '"$configtmpdir"/testfile.cc'; then
+    if eval $1 $2 -o '"$configtmpdir"/testfile' '"$configtmpdir"/testfile.cc' > /dev/null; then
         rm -f "$configtmpdir"/testfile
         sub_info "Yes."
     else
         rm -f "$configtmpdir"/testfile*
-        sub_info_error "It seems that \"$1\" is not a working C++ compiler. Please specify a compiler."
+        sub_info "No."
+        return 1
     fi
 }
 
@@ -606,21 +607,33 @@ echo "int main(int argc, char **argv) { return 0; }" > "$configtmpdir"/testfile.
 
 ## Find and test C++ compiler
 if [ -z "${CXX:-}" ]; then
-    info "Checking C++ compiler..."
+    info "Finding C++ compiler..."
     for guess in g++ clang++ c++; do
         if type "$guess" > /dev/null 2>&1; then
-            CXX="$guess"
-            sub_info "$CXX"
-            break # Found
+            if cxx_works "$guess" '$CPPFLAGS $CXXFLAGS $CXXFLAGS_EXTRA $LDFLAGS $LDFLAGS_EXTRA'; then
+                # Found
+                CXX="$guess"
+                break
+            fi
         fi
     done
     if [ -z "${CXX:-}" ]; then
-       sub_info_error "No C++ compiler found!"
+       sub_info_error "No suitable C++ compiler found! Please specify a compiler (CXX=...)."
+    fi
+else
+    if ! cxx_works "$CXX" '$CPPFLAGS $CXXFLAGS $CXXFLAGS_EXTRA $LDFLAGS $LDFLAGS_EXTRA'; then
+       info "The specified C++ compiler ($CXX) does not appear to be suitable."
+       exit 1    
     fi
 fi
-cxx_works "$CXX" '$CPPFLAGS $CXXFLAGS $CXXFLAGS_EXTRA $LDFLAGS $LDFLAGS_EXTRA'
+info "Using \"$CXX\" as C++ compiler."
 if [ -n "${CXX_FOR_BUILD:-}" ]; then
-    cxx_works "$CXX_FOR_BUILD" '${CPPFLAGS_FOR_BUILD:-} ${CXXFLAGS_FOR_BUILD:-} ${LDFLAGS_FOR_BUILD:-}'
+    if ! cxx_works "$CXX_FOR_BUILD" \
+            '${CPPFLAGS_FOR_BUILD:-} ${CXXFLAGS_FOR_BUILD:-} ${LDFLAGS_FOR_BUILD:-}'; then
+        info "The specified build-machine C++ compiler ($CXX_FOR_BUILD) does not appear to be suitable."
+        exit 1
+    fi
+    info "Using \"$CXX_FOR_BUILD\" as C++ compiler for build host"
 fi
 
 ## Test compiler/linker supported arguments
